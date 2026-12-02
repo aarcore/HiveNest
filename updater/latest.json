@@ -1,19 +1,19 @@
 {
-  "version": "0.1.9",
-  "notes": "Hive Nest v0.1.9\n\nThe installed app downloads this release in the background, then installs it when you choose Install & Restart.",
-  "pub_date": "2026-12-02T05:23:57Z",
+  "version": "0.1.10",
+  "notes": "Hive Nest v0.1.10\n\nThe installed app downloads this release in the background, then installs it when you choose Install & Restart.",
+  "pub_date": "2026-12-02T06:47:24Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSbElJK2ErRTFhaUF1RXBqTDV1d3FSUVVDbjg4N1h1bm9ValJQUkN2NzFqalI2QnRWYkx5dGV5emVoU2F5RkpvYW4razVuck1Ld2N3U1JRcFZkaEJkT1d3SzdXMldaQ1FJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTg4OTU2CWZpbGU6SGl2ZSBOZXN0LmFwcC50YXIuZ3oJdmVyc2lvbjowLjEuOQoxbkozKzNPYzh0V3RQV0YvQ0NsMnUwQWpCbFAxd3BIQm5taTJITmI0SDBZaTlWYjlpTlE3WThOZjZ4SENibEJ1bHVZREZYR0RTZFIyZnZLdis0SFhBdz09Cg==",
-      "url": "https://api.github.com/repos/aarcore/HiveNest/releases/assets/820753548"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSbElJK2ErRTFhaVA1RmI3b1dmblVBVTFhN21VTFpJM2VNWUVCRVhTaERTczNRa0RpL0RzcVBGSVRFQ2tlZUYyUnhuOGlpTzVDQStoSzg0SHgvbkJmdzMxUjdXeHZ2Q2drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTkzOTc3CWZpbGU6SGl2ZSBOZXN0LmFwcC50YXIuZ3oJdmVyc2lvbjowLjEuMTAKTVRGODNZYTBPRDlpck5aZ2x1U2tWRmNRWDBSTnRPZ1UrVVAvK0l5UC95QTk2cEN5K0M1cVJnRVBEYldUZk5teFEyZ25OZkh0Nmlhd2pqcUtKT1Z5QkE9PQo=",
+      "url": "https://api.github.com/repos/aarcore/HiveNest/releases/assets/821001248"
     },
     "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSbElJK2ErRTFhaU02alpDdTY0SGxsY1hURlNybUVGUFRMcnBEVVNJaTBTdzNJY2hXazR0L2V0TW16d0gzWEdoUUpaSTFRTzM2dUovd0N2aHMwUEVZaDl3dHp6LzZwN2dNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTg5MDIwCWZpbGU6SGl2ZSBOZXN0XzAuMS45X2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4xLjkKMVBDZXZNRDBpT3picGhyT2NvUXZqajMycDlVVG5qeUo3UVlQSks3cHgzTXNub2NFMFRvc3RWVlVBSDNJa0xwNzlTa2UzNVRNcnFDTk5FdWR3R20yQmc9PQo=",
-      "url": "https://api.github.com/repos/aarcore/HiveNest/releases/assets/820753520"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSbElJK2ErRTFhaUxET3h6YVVVNkdRV0RJQnNaaEJVNklKZVp2VHMvSy9ERFhlZno1TXU0WTNVQmduMjNFb0RFcnZXMzg4anl5WTJLVXRWTGNiQU12NzhRKzJpYnYwZlFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTkzNzgxCWZpbGU6SGl2ZSBOZXN0XzAuMS4xMF9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjAuMS4xMApoQXcwc1FIb2NWVGxaL0cyL1BUM2ZBanEwZVNlZndSRTlXZnVPRFREZk5PZUlPYVp3Mlc5aW5LVFNJd0p3di9wWDFNTDhac1Z1Z29tUlV0bUozYTBBUT09Cg==",
+      "url": "https://api.github.com/repos/aarcore/HiveNest/releases/assets/821001213"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSbElJK2ErRTFhaVBsa3I0dXZ4clRCOExmRThYTmtpUW1UZ1ptcXdZVEhaNjVVOTlHWnp6eGM2bUlvdDhJcEhGMnN1cWhvZHl0MXh1Rk9zQ05FSXR2WGVKRThYSGdVUFF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTg4OTkyCWZpbGU6SGl2ZSBOZXN0XzAuMS45X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEuOQpCR3BVVkFoeWJyN0p4Uno0QnprV3FEeFJ1YjFKR05hVDdJemVyNG1WRWhvU0FkWU5NRVZTbmlueFkxRERPTjBJYmc0OU9WRkR3a2dEellCakFjTUNDdz09Cg==",
-      "url": "https://api.github.com/repos/aarcore/HiveNest/releases/assets/820753576"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSbElJK2ErRTFhaUk5c21Jd0drbzVja2dlWGs3cXBoYnNUVVhFTkNCT0ZHdWpGRTFtZ01qbE54YlBJamN1c1pKQVBkMEhVbTQzZFhVTmJHYzNHTUovY0orVTJYSTlJS3drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTk0MDI1CWZpbGU6SGl2ZSBOZXN0XzAuMS4xMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4xLjEwCmphcEpoZW5zZWJuMlUyNHNQaU4wU1ZZdVhUS3Y5dGdUVnhDVmhSVTNEU1hDd3ZmUkp4dm85bXpPa3VDQjdCMUU2YUZRMCtHVlV4ZXdad0VIQlFnTUJRPT0K",
+      "url": "https://api.github.com/repos/aarcore/HiveNest/releases/assets/821001278"
     }
   }
 }
