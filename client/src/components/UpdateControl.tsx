@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useI18n } from '../i18n'
 import { IconButton, IconCloudDownload, IconX } from './icons'
 
@@ -177,17 +178,7 @@ export function UpdateControl() {
 
   const showAction = hasUpdate || phase === 'check-error'
 
-  return (
-    <>
-      <IconButton
-        className={`app-update-btn${hasUpdate ? ' is-available' : ''}`}
-        chrome
-        size="sm"
-        label={hasUpdate ? t('updateAvailable') : t('updateCheck')}
-        onClick={() => setOpen(true)}
-        icon={<IconCloudDownload size={16} />}
-      />
-      {open ? (
+  const dialog = open ? (
         <div
           className="modal-backdrop"
           role="presentation"
@@ -292,7 +283,19 @@ export function UpdateControl() {
             </footer>
           </div>
         </div>
-      ) : null}
+  ) : null
+
+  return (
+    <>
+      <IconButton
+        className={`app-update-btn${hasUpdate ? ' is-available' : ''}`}
+        chrome
+        size="sm"
+        label={hasUpdate ? t('updateAvailable') : t('updateCheck')}
+        onClick={() => setOpen(true)}
+        icon={<IconCloudDownload size={16} />}
+      />
+      {dialog ? createPortal(dialog, document.body) : null}
     </>
   )
 }
