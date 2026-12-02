@@ -1,6 +1,6 @@
 [package]
 name = "hivenest"
-version = "0.1.6"
+version = "0.1.7"
 description = "Hive Nest — SSH sessions + Agent assist"
 authors = ["Hive Nest"]
 edition = "2021"
