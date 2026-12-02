@@ -32,7 +32,8 @@ type Props = {
   activeHostId: string | null
   /** Host ids that currently have an open SSH session. */
   sessionHostIds: string[]
-  connectingHostId: string | null
+  /** Hosts whose SSH handshake is in flight. Other hosts stay clickable. */
+  connectingHostIds: ReadonlySet<string>
   collapsed: boolean
   onToggleCollapse: () => void
   onRefresh: () => void
@@ -193,12 +194,11 @@ function SidebarFooterControls({
 export function HostSidebar(props: Props) {
   const { t } = useI18n()
   const {
-    hosts, activeHostId, sessionHostIds, connectingHostId, collapsed, onToggleCollapse,
+    hosts, activeHostId, sessionHostIds, connectingHostIds, collapsed, onToggleCollapse,
     onRefresh, onAdd, onEdit, onSelect, onConnect, onDisconnect, onDelete, onHelp, onSettings,
     onFleet,
   } = props
   const liveSet = new Set(sessionHostIds)
-  const connecting = !!connectingHostId
   const [railTip, setRailTip] = useState<RailTip | null>(null)
   const railTipHideTimer = useRef<number | null>(null)
   const [orderIds, setOrderIds] = useState<string[]>(() => loadHostOrder())
@@ -381,7 +381,7 @@ export function HostSidebar(props: Props) {
           {orderedHosts.map((h) => {
             const active = h.id === activeHostId
             const live = liveSet.has(h.id)
-            const isConnecting = connectingHostId === h.id
+            const isConnecting = connectingHostIds.has(h.id)
             const tipLine = hostHoverLine(h, {
               live,
               connecting: isConnecting,
@@ -450,7 +450,7 @@ export function HostSidebar(props: Props) {
                   chrome
                   variant="ghost"
                   label={railTip.connecting ? t('connecting') : t('connect')}
-                  disabled={connecting}
+                  disabled={railTip.connecting}
                   onClick={() => {
                     onConnect(railTip.hostId)
                   }}
@@ -502,7 +502,7 @@ export function HostSidebar(props: Props) {
           {orderedHosts.map((h) => {
             const active = h.id === activeHostId
             const live = liveSet.has(h.id)
-            const isConnecting = connectingHostId === h.id
+            const isConnecting = connectingHostIds.has(h.id)
             const kind = authKind(h)
             const statusClass = isConnecting ? 'is-connecting' : live ? 'is-live' : 'is-idle'
             const statusLabel = isConnecting ? t('connecting') : live ? t('connected') : t('offline')
@@ -562,7 +562,7 @@ export function HostSidebar(props: Props) {
                         chrome
                         variant="ghost"
                         label={isConnecting ? t('connecting') : t('connect')}
-                        disabled={connecting}
+                        disabled={isConnecting}
                         onClick={() => onConnect(h.id)}
                         icon={isConnecting ? <IconSpinner size={16} /> : <IconConnect size={16} />}
                       />

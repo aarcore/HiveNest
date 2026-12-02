@@ -57,6 +57,15 @@ export function ConnectPasswordModal({
   const multiHops = jumpHostsNeedingPw.length > 1
 
   useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, busy, onClose])
+
+  useEffect(() => {
     if (!open || !host) return
     let cancelled = false
     ;(async () => {
@@ -167,7 +176,7 @@ export function ConnectPasswordModal({
   })()
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop modal-backdrop-passthrough">
       <form
         className="modal connect-password-modal"
         onClick={(e) => e.stopPropagation()}

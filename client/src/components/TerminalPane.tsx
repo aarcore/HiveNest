@@ -14,9 +14,20 @@ type Props = {
   active?: boolean
   /** Bumps when Agent dock / height / collapse changes so FitAddon remeasures. */
   layoutKey?: string | number
+  /** Bump to reattach the PTY after the socket drops but the session is still alive. */
+  linkEpoch?: number
+  /** Fired when this pane's websocket errors or closes unexpectedly. */
+  onTransportLost?: (sessionId: string) => void
 }
 
-export function TerminalPane({ sessionId, remoteLabel, active = true, layoutKey }: Props) {
+export function TerminalPane({
+  sessionId,
+  remoteLabel,
+  active = true,
+  layoutKey,
+  linkEpoch = 0,
+  onTransportLost,
+}: Props) {
   const { t } = useI18n()
   const { xtermTheme } = useTheme()
   const hostRef = useRef<HTMLDivElement>(null)
@@ -24,6 +35,10 @@ export function TerminalPane({ sessionId, remoteLabel, active = true, layoutKey 
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
   const wsRef = useRef<WebSocket | null>(null)
+  const onTransportLostRef = useRef(onTransportLost)
+  onTransportLostRef.current = onTransportLost
+  const activeRef = useRef(active)
+  activeRef.current = active
 
   useEffect(() => {
     if (!hostRef.current) return
@@ -149,21 +164,30 @@ export function TerminalPane({ sessionId, remoteLabel, active = true, layoutKey 
     ws.onopen = () => {
       if (!alive) return
       term.clear()
-      term.focus()
+      // Background tabs reconnect without taking the keyboard from the visible one.
+      if (activeRef.current) term.focus()
     }
     ws.onmessage = (ev) => {
       if (!alive) return
       if (typeof ev.data === 'string') term.write(ev.data)
       else term.write(new Uint8Array(ev.data as ArrayBuffer))
     }
+    let reportedLost = false
+    const reportLost = () => {
+      if (!alive || wsRef.current !== ws || reportedLost) return
+      reportedLost = true
+      onTransportLostRef.current?.(sessionId)
+    }
     ws.onerror = () => {
       // Only surface errors for the active socket (ignore StrictMode/remount teardown).
       if (!alive || wsRef.current !== ws) return
       term.writeln('\r\n\x1b[31mWebSocket error\x1b[0m')
+      reportLost()
     }
     ws.onclose = () => {
       if (!alive || wsRef.current !== ws) return
       term.writeln('\r\n\x1b[90mPTY closed\x1b[0m')
+      reportLost()
     }
 
     return () => {
@@ -180,7 +204,7 @@ export function TerminalPane({ sessionId, remoteLabel, active = true, layoutKey 
         /* ignore */
       }
     }
-  }, [sessionId, t])
+  }, [sessionId, linkEpoch, t])
 
   useEffect(() => {
     if (!active) return
