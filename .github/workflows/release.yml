@@ -245,3 +245,41 @@ jobs:
               --title "Hive Nest ${tag}" \
               --notes "$notes"
           fi
+      - name: Point updater manifest at the GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ env.RELEASE_TAG }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, subprocess
+          from pathlib import Path
+          tag = os.environ["TAG"]
+          repo = os.environ["REPO"]
+          manifest = json.loads(Path("dist/latest.json").read_text())
+          release = json.loads(subprocess.check_output(
+              ["gh", "api", f"repos/{repo}/releases/tags/{tag}"], text=True))
+          ids = {asset["name"]: asset["id"] for asset in release["assets"]}
+          for platform in manifest["platforms"].values():
+              name = platform["url"].rstrip("/").split("/")[-1]
+              platform["url"] = f"https://api.github.com/repos/{repo}/releases/assets/{ids[name]}"
+          body = json.dumps(manifest, indent=2) + "\n"
+          Path("dist/latest.json").write_text(body)
+          path = "updater/latest.json"
+          payload = {
+              "message": f"Publish updater manifest for {tag}",
+              "content": base64.b64encode(body.encode()).decode(),
+              "branch": "main",
+          }
+          try:
+              current = json.loads(subprocess.check_output(
+                  ["gh", "api", f"repos/{repo}/contents/{path}?ref=main"], text=True))
+              payload["sha"] = current["sha"]
+          except subprocess.CalledProcessError:
+              pass
+          subprocess.run(
+              ["gh", "api", "--method", "PUT", "-H", "Accept: application/vnd.github+json",
+               f"repos/{repo}/contents/{path}", "--input", "-"],
+              input=json.dumps(payload), text=True, check=True)
+          PY
+          gh release upload "$TAG" dist/latest.json --repo "$REPO" --clobber

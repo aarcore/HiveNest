@@ -1,0 +1,19 @@
+{
+  "version": "0.1.8",
+  "notes": "Hive Nest v0.1.8\n\nThe installed app downloads this release in the background, then installs it when you choose Install & Restart.",
+  "pub_date": "2026-12-02T04:56:00Z",
+  "platforms": {
+    "darwin-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSbElJK2ErRTFhaU5pS1JWeGJFNWs4MmZseVYxMW1nSXkrOEZwR1Znc3VodUVjT000VFJDMUZYR2wrVHNjb1ZBUzRlTG9LUlUwL3BXNWJoTTh4TERNRkQwNW0raEV1SmdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTg3MTc2CWZpbGU6SGl2ZSBOZXN0LmFwcC50YXIuZ3oJdmVyc2lvbjowLjEuOApsTG43SExsYTFKdjhuWTA5SmJrcWI1Wlg1ZmRidEtuZ3ZBVlJwd1UvaytxWlhUYjcyRjRKaTBLZzBuMXhXalZvbUl6c0tLT01RdWIxTlpLZkRsc1JBZz09Cg==",
+      "url": "https://api.github.com/repos/aarcore/HiveNest/releases/assets/820675936"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSbElJK2ErRTFhaU1kNWwxanlMQU1XbG96U3ZBMThWQ2Q2c01mOHlMSzk0QkJUOHZHVERmWHhkY1N4V2V0OGtCdjVualpNdkcycWlleGRiMEs1bzZIMFNxY1ljYTFnOGdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTg3MjY1CWZpbGU6SGl2ZSBOZXN0XzAuMS44X2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4xLjgKUFZXTHUvNDNGaHRURUVVRDVoK1ZUZFVwQjBYalF4Mjlnb3pVUU5OMkhoMXNzQk8yVUErLzBDN2hmU2lsTDZJQ0dMd2xhMWJCNldFdEtJR0w4ZW9HQ0E9PQo=",
+      "url": "https://api.github.com/repos/aarcore/HiveNest/releases/assets/820675901"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSbElJK2ErRTFhaUtqanVrTFd5WnBDLzZ2c0prQjFiSkxWcmwxeUVkdFVTSE5QOVBlNFZFSk5KVkxlczBLOUlBcmlmaGpkMXdYeW5Zak5nazI5bkZDZEJ2OUFaUE5ESXdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTg3MzQ1CWZpbGU6SGl2ZSBOZXN0XzAuMS44X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEuOApHbXhkZUFuMWxMUmhEOFpFMitHM2VBbjRHYU8vWjJ4SXJ0ZEJwQ01Dc01rWlZqYkpNMEJvVXZlSThaUnZuajAyc1RCRXoxMksrd1NUTTdEOG5TVDFDQT09Cg==",
+      "url": "https://api.github.com/repos/aarcore/HiveNest/releases/assets/820675968"
+    }
+  }
+}

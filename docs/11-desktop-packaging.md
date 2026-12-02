@@ -183,7 +183,7 @@ Note: on newer macOS, `hdiutil create` may print a deprecation warning favoring 
 
 ## In-app updates
 
-The desktop app checks `https://github.com/aarcore/HiveNest/releases/latest/download/latest.json` on launch. A newer signed release turns the cloud icon in the top bar blue. Download continues if the dialog is closed. **Install & Restart** applies the package and relaunches.
+The desktop app checks `https://api.github.com/repos/aarcore/HiveNest/contents/updater/latest.json?ref=main` on launch. Direct `github.com` release links do not connect from this network, so the manifest and packages are read through the GitHub API. A newer signed release turns the cloud icon in the top bar blue. Download continues if the dialog is closed. **Install & Restart** applies the package and relaunches.
 
 The minisign key lives only on the release machine (`~/.tauri/hivenest.key`). The public key is in `tauri.conf.json`. GitHub Actions signs updater artifacts when the repo secret `TAURI_SIGNING_PRIVATE_KEY` is set (the key file contents, not a path). Local `make tauri-build` does not create updater artifacts, so it does not need the private key. CI turns `bundle.createUpdaterArtifacts` on for the release workflow.
 

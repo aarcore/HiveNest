@@ -25,7 +25,10 @@ type UpdateHandle = {
   currentVersion: string
   date?: string
   body?: string
-  download: (onEvent?: (event: DownloadEvent) => void) => Promise<void>
+  download: (
+    onEvent?: (event: DownloadEvent) => void,
+    options?: { headers?: Record<string, string> },
+  ) => Promise<void>
   install: (options?: { restartAfterInstall?: boolean }) => Promise<void>
 }
 
@@ -90,7 +93,11 @@ export function UpdateControl() {
     setPhaseBoth('checking')
     try {
       const { check } = await import('@tauri-apps/plugin-updater')
-      const update = await check()
+      // github.com is not reachable here. The manifest lives in the repo and
+      // the raw media type returns the file instead of the contents API wrapper.
+      const update = await check({
+        headers: { Accept: 'application/vnd.github.raw' },
+      })
       if (!update) {
         updateRef.current = null
         setInfo(null)
@@ -130,6 +137,8 @@ export function UpdateControl() {
           setLoaded(seen)
           setTotal(size)
         }
+      }, {
+        headers: { Accept: 'application/octet-stream' },
       })
       setPhaseBoth('ready')
     } catch (ex) {
