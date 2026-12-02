@@ -18,6 +18,7 @@ import {
   LOCAL_HOST_ID,
   openLocalSession,
   openSession,
+  reconnectSession,
   type ApiError,
   type Host,
   type HostKeyInfo,
@@ -69,9 +70,11 @@ type PasswordPromptOpts = {
   forceTarget?: boolean
   jumpOptional?: boolean
   error?: string
+  /** When set, a password retry redials this session instead of opening a new tab. */
+  reuseSessionId?: string
 }
 
-type ConnectActivateOpts = { activate?: boolean }
+type ConnectActivateOpts = { activate?: boolean; reuseSessionId?: string }
 
 type PendingConnect = {
   hostId: string
@@ -79,6 +82,7 @@ type PendingConnect = {
   jumpPassword?: string
   jumpPasswords?: Record<string, string>
   activate?: boolean
+  reuseSessionId?: string
 }
 
 type InteractivePrompt =
@@ -92,6 +96,7 @@ type InteractivePrompt =
       jumpOptional: boolean
       error: string
       activate: boolean
+      reuseSessionId?: string
     }
   | {
       kind: 'hostkey'
@@ -99,6 +104,7 @@ type InteractivePrompt =
       creds: ConnectCredentials
       info: HostKeyInfo
       activate: boolean
+      reuseSessionId?: string
     }
 
 export function App() {
@@ -549,6 +555,7 @@ export function App() {
       jumpPassword: p.creds.jumpPassword,
       jumpPasswords: p.creds.jumpPasswords,
       activate: p.activate,
+      reuseSessionId: p.reuseSessionId,
     }
     setPendingConnect(pending)
     setHostKey(p.info)
@@ -613,6 +620,7 @@ export function App() {
       jumpOptional: !!jumpOptional,
       error: opts?.error || '',
       activate,
+      reuseSessionId: opts?.reuseSessionId,
     })
   }
 
@@ -648,8 +656,50 @@ export function App() {
     if (interactiveRef.current?.kind === 'password' && interactiveRef.current.host.id === hostId) {
       setPwError('')
     }
+    const dialOpts = {
+      password: creds.password,
+      jump_password: creds.jumpPassword,
+      jump_passwords: creds.jumpPasswords,
+      accept_host_key: hostKeyOpts?.accept_host_key,
+      replace_host_key: hostKeyOpts?.replace_host_key,
+      trust_host_key: hostKeyOpts?.trust_host_key,
+    }
+    const reuseId = meta?.reuseSessionId
     try {
-      // Reconnect same host: close only that host's prior session (keep others + local).
+      if (reuseId) {
+        // Keep this tab. Redial the session it already has.
+        let s: SessionInfo
+        let replaced = false
+        try {
+          s = await reconnectSession(reuseId, dialOpts)
+        } catch (ex) {
+          const err = ex as ApiError
+          if (err.status !== 404) throw ex
+          s = await openSession(hostId, dialOpts)
+          replaced = true
+        }
+        const focus = activate && desiredActiveHostRef.current === hostId
+        if (replaced) {
+          commitSessions((prev) => {
+            const idx = prev.findIndex((x) => x.id === reuseId)
+            if (idx < 0) return [...prev.filter((x) => x.host_id !== s.host_id || x.is_local), s]
+            const next = prev.slice()
+            next[idx] = s
+            return next
+          })
+          brokenSessionIdsRef.current.delete(reuseId)
+          if (focus || activeSessionIdRef.current === reuseId) setActiveSessionId(s.id)
+        } else {
+          commitSessions((prev) => prev.map((x) => (x.id === s.id ? { ...x, ...s } : x)))
+          brokenSessionIdsRef.current.delete(s.id)
+          bumpPty(s.id)
+          if (focus) setActiveSessionId(s.id)
+        }
+        holdUntil(probeCooldownUntilRef.current, hostId, REVIVE_AFTER_CONNECT_MS)
+        dismissInteractive(hostId)
+        return
+      }
+      // A new connection replaces only that host's prior session (keep others + local).
       const existing = sessionsRef.current.find((x) => x.host_id === hostId && !x.is_local)
       if (existing) {
         closingSessionIdsRef.current.add(existing.id)
@@ -662,14 +712,7 @@ export function App() {
         commitSessions((prev) => prev.filter((x) => x.id !== existing.id))
         closingSessionIdsRef.current.delete(existing.id)
       }
-      const s = await openSession(hostId, {
-        password: creds.password,
-        jump_password: creds.jumpPassword,
-        jump_passwords: creds.jumpPasswords,
-        accept_host_key: hostKeyOpts?.accept_host_key,
-        replace_host_key: hostKeyOpts?.replace_host_key,
-        trust_host_key: hostKeyOpts?.trust_host_key,
-      })
+      const s = await openSession(hostId, dialOpts)
       const focus = activate && desiredActiveHostRef.current === hostId
       addOrReplaceSession(s, focus)
       holdUntil(probeCooldownUntilRef.current, hostId, REVIVE_AFTER_CONNECT_MS)
@@ -683,6 +726,7 @@ export function App() {
           creds,
           info: err.body.host_key,
           activate,
+          reuseSessionId: meta?.reuseSessionId,
         })
         return
       }
@@ -697,18 +741,21 @@ export function App() {
           jumpOptional: false,
           forceTarget: hostNeedsPassword(h) || !!creds.password,
           error: msg,
+          reuseSessionId: meta?.reuseSessionId,
         }, activate)
       } else if (isPasswordRequiredError(err) && h) {
         openPasswordPrompt(h, {
           forceTarget: true,
           forceJump: !!jumpHostNeedsPassword(h, hostsRef.current) || !!creds.jumpPassword,
           error: msg,
+          reuseSessionId: meta?.reuseSessionId,
         }, activate)
       } else if (suppliedPassword && h) {
         openPasswordPrompt(h, {
           error: msg,
           forceTarget: hostNeedsPassword(h) || creds.password !== undefined,
           forceJump: !!creds.jumpPassword || !!(creds.jumpPasswords && Object.keys(creds.jumpPasswords).length),
+          reuseSessionId: meta?.reuseSessionId,
         }, activate)
       } else {
         toast.error(msg)
@@ -720,7 +767,7 @@ export function App() {
     }
   }
 
-  function onConnect(hostId: string, opts?: { force?: boolean; error?: string; activate?: boolean }) {
+  function onConnect(hostId: string, opts?: { force?: boolean; error?: string; activate?: boolean; reuseSessionId?: string }) {
     const h = hostsRef.current.find((x) => x.id === hostId)
     if (!h) return
     if (connectingHostIdsRef.current.has(hostId)) return
@@ -776,13 +823,14 @@ export function App() {
               } else haveAll = false
             }
             if (haveAll && (creds.password || creds.jumpPassword || creds.jumpPasswords)) {
-              await connectWithPassword(hostId, creds, undefined, { activate })
+              await connectWithPassword(hostId, creds, undefined, { activate, reuseSessionId: opts?.reuseSessionId })
               return
             }
             markConnecting(hostId, false)
             openPasswordPrompt(h, {
               ...(proxyPw ? { jumpOptional: false } : {}),
               ...(opts?.error ? { error: opts.error } : {}),
+              reuseSessionId: opts?.reuseSessionId,
             }, activate)
           } catch (ex: unknown) {
             markConnecting(hostId, false)
@@ -793,7 +841,7 @@ export function App() {
         return
       }
     }
-    void connectWithPassword(hostId, {}, undefined, { activate })
+    void connectWithPassword(hostId, {}, undefined, { activate, reuseSessionId: opts?.reuseSessionId })
   }
 
   const dropSessionFromUi = useCallback((sessionId: string) => {
@@ -818,16 +866,8 @@ export function App() {
     const msg = status === 'missing' ? t('sessionLinkMissing') : t('sessionLinkDead')
     holdUntil(probeCooldownUntilRef.current, session.host_id, REVIVE_AFTER_LOSS_MS)
     holdUntil(transportCooldownUntilRef.current, session.host_id, REVIVE_AFTER_LOSS_MS)
-    closingSessionIdsRef.current.add(session.id)
     brokenSessionIdsRef.current.delete(session.id)
-    try {
-      await closeSession(session.id)
-    } catch {
-      /* session may already be gone */
-    }
-    dropSessionFromUi(session.id)
-    closingSessionIdsRef.current.delete(session.id)
-    onConnect(session.host_id, { force: true, error: msg, activate })
+    onConnect(session.host_id, { force: true, error: msg, activate, reuseSessionId: session.id })
   }
   promptReconnectRef.current = promptReconnectForSession
 
@@ -896,19 +936,25 @@ export function App() {
         holdUntil(transportCooldownUntilRef.current, session.host_id, REVIVE_AFTER_LOSS_MS)
         const wasActive = activeSessionIdRef.current === session.id
         if (session.is_local) {
-          closingSessionIdsRef.current.add(session.id)
-          try {
-            await closeSession(session.id)
-          } catch {
-            /* already gone */
+          if (status === 'missing') {
+            try {
+              const s = await openLocalSession()
+              const normalized = { ...s, is_local: true as const, host_name: s.host_name || 'Local' }
+              commitSessions((prev) => {
+                const idx = prev.findIndex((x) => x.id === session.id)
+                if (idx < 0) return [normalized, ...prev.filter((x) => !x.is_local)]
+                const next = prev.slice()
+                next[idx] = normalized
+                return next
+              })
+              if (wasActive) setActiveSessionId(normalized.id)
+            } catch (ex: unknown) {
+              const msg = ex instanceof Error ? ex.message : String(ex)
+              toast.error(msg)
+            }
+            return
           }
-          dropSessionFromUi(session.id)
-          closingSessionIdsRef.current.delete(session.id)
-          await ensureLocalSession()
-          if (wasActive) {
-            const loc = sessionsRef.current.find((s) => s.is_local)
-            if (loc) setActiveSessionId(loc.id)
-          }
+          bumpPty(session.id)
           return
         }
         await promptReconnectRef.current(session, status === 'missing' ? 'missing' : 'dead', {
@@ -921,7 +967,7 @@ export function App() {
       revivePendingReasonRef.current = null
       if (pending) void reviveOpenSessions(pending)
     }
-  }, [dropSessionFromUi, ensureLocalSession])
+  }, [toast])
 
   const onTransportLost = useCallback((sessionId: string) => {
     if (closingSessionIdsRef.current.has(sessionId)) return
@@ -1295,7 +1341,7 @@ export function App() {
               },
               replace_host_key: replace,
             },
-            { activate: pendingConnect.activate !== false },
+            { activate: pendingConnect.activate !== false, reuseSessionId: pendingConnect.reuseSessionId },
           )
         }}
       />
@@ -1319,7 +1365,10 @@ export function App() {
           const activate = showing?.kind === 'password' && showing.host.id === pwHost.id
             ? showing.activate
             : true
-          void connectWithPassword(pwHost.id, creds, undefined, { activate })
+          const reuseSessionId = showing?.kind === 'password' && showing.host.id === pwHost.id
+            ? showing.reuseSessionId
+            : undefined
+          void connectWithPassword(pwHost.id, creds, undefined, { activate, reuseSessionId })
         }}
       />
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />

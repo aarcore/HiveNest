@@ -334,6 +334,69 @@ func (m *Manager) openDial(hostID string, h *store.HostProfile, opts OpenOptions
 	return s, nil
 }
 
+// Reconnect redials SSH for an existing session and keeps its id, so the
+// client can reattach the PTY in the same tab instead of opening a new one.
+func (m *Manager) Reconnect(id string, opts OpenOptions) (*Session, error) {
+	cur, err := m.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	if cur.IsLocal {
+		cur.beginPTYAttach()
+		_ = m.audit.Append(store.AuditEntry{
+			Action: "session.reconnect", HostID: cur.HostID, SessionID: cur.ID, Actor: "user", OK: true, Detail: cur.Remote,
+		})
+		return cur, nil
+	}
+	if IsInlineHostID(cur.HostID) {
+		return nil, fmt.Errorf("inline session cannot be reconnected")
+	}
+	h, err := m.hosts.Get(cur.HostID)
+	if err != nil {
+		return nil, err
+	}
+	fresh, err := m.openDial(cur.HostID, &h, opts)
+	if err != nil {
+		return nil, err
+	}
+
+	m.mu.Lock()
+	delete(m.sessions, fresh.ID)
+	m.mu.Unlock()
+
+	cur.beginPTYAttach()
+	cur.mu.Lock()
+	oldClient := cur.client
+	oldJump := cur.jump
+	oldJumps := cur.jumps
+	cur.client = fresh.client
+	cur.jump = fresh.jump
+	cur.jumps = fresh.jumps
+	cur.User = fresh.User
+	cur.HostName = fresh.HostName
+	cur.Remote = fresh.Remote
+	fresh.client = nil
+	fresh.jump = nil
+	fresh.jumps = nil
+	cur.mu.Unlock()
+
+	closeOwnedSSH(oldClient, oldJump, oldJumps)
+	_ = m.audit.Append(store.AuditEntry{
+		Action: "session.reconnect", HostID: cur.HostID, SessionID: cur.ID, Actor: "user", OK: true, Detail: cur.Remote,
+	})
+	return cur, nil
+}
+
+func closeOwnedSSH(client *ssh.Client, jump *ssh.Client, jumps []*ssh.Client) {
+	if client != nil {
+		_ = client.Close()
+	}
+	if len(jumps) == 0 && jump != nil {
+		jumps = []*ssh.Client{jump}
+	}
+	closeJumpChain(jumps)
+}
+
 func (m *Manager) Get(id string) (*Session, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -559,7 +622,6 @@ func (m *Manager) RunTool(sessionID string, req tools.Request) (*tools.Result, e
 	}
 	return res, err
 }
-
 
 // beginPTYAttach invalidates any in-flight attach and closes an existing bridge.
 // Callers must pass the returned gen to claimPTY*; a mismatched gen means superseded.

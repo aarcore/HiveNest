@@ -60,6 +60,7 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("POST /v1/sessions", s.handleOpenSession)
 	api.HandleFunc("POST /v1/sessions/inline", s.handleOpenInlineSession)
 	api.HandleFunc("GET /v1/sessions/{id}", s.handleGetSession)
+	api.HandleFunc("POST /v1/sessions/{id}/reconnect", s.handleReconnectSession)
 	api.HandleFunc("DELETE /v1/sessions/{id}", s.handleCloseSession)
 	api.HandleFunc("POST /v1/sessions/{id}/exec", s.handleExec)
 	api.HandleFunc("POST /v1/sessions/{id}/tools", s.handleTool)
@@ -188,52 +189,102 @@ func (s *Server) handleOpenSession(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	sess, err := s.sessions.Open(body.HostID, session.OpenOptions{
-		Password:       body.Password,
-		JumpPassword:   body.JumpPassword,
-		JumpPasswords:  body.JumpPasswords,
-		AcceptHostKey:  body.AcceptHostKey,
-		ReplaceHostKey: body.ReplaceHostKey,
-	})
+	sess, err := s.sessions.Open(body.HostID, openOptionsFrom(body.Password, body.JumpPassword, body.JumpPasswords, body.AcceptHostKey, body.ReplaceHostKey))
 	body.Password = ""
 	body.JumpPassword = ""
 	body.JumpPasswords = nil
 	if err != nil {
-		if hk := session.AsHostKeyIssue(err); hk != nil {
-			writeJSON(w, http.StatusConflict, map[string]any{
-				"error":    hk.Error(),
-				"code":     hk.Code,
-				"host_key": hk,
-			})
-			return
-		}
-		var pref *session.PasswordRequiredError
-		if errors.As(err, &pref) {
-			code := "password_required"
-			if pref.Kind == "jump" {
-				code = "jump_password_required"
-			}
-			writeJSON(w, http.StatusBadRequest, map[string]any{
-				"error":     pref.Message,
-				"code":      code,
-				"kind":      pref.Kind,
-				"host_id":   pref.HostID,
-				"hop_index": pref.HopIndex,
-			})
-			return
-		}
-		status := http.StatusBadGateway
-		if strings.Contains(err.Error(), "password required") {
-			status = http.StatusBadRequest
-		}
-		writeErr(w, status, err)
+		writeDialError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{
+	writeJSON(w, http.StatusCreated, sessionJSON(sess))
+}
+
+func (s *Server) handleReconnectSession(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Password       string            `json:"password"`
+		JumpPassword   string            `json:"jump_password"`
+		JumpPasswords  map[string]string `json:"jump_passwords"`
+		AcceptHostKey  bool              `json:"accept_host_key"`
+		ReplaceHostKey bool              `json:"replace_host_key"`
+		TrustHostKey   *struct {
+			Host      string `json:"host"`
+			Port      int    `json:"port"`
+			PublicKey string `json:"public_key"`
+		} `json:"trust_host_key"`
+	}
+	if err := readJSON(r, &body); err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
+	if t := body.TrustHostKey; t != nil && t.Host != "" && t.PublicKey != "" {
+		if _, err := s.knownHosts.Accept(t.Host, t.Port, t.PublicKey); err != nil {
+			writeErr(w, http.StatusBadRequest, err)
+			return
+		}
+	}
+	sess, err := s.sessions.Reconnect(r.PathValue("id"), openOptionsFrom(body.Password, body.JumpPassword, body.JumpPasswords, body.AcceptHostKey, body.ReplaceHostKey))
+	body.Password = ""
+	body.JumpPassword = ""
+	body.JumpPasswords = nil
+	if err != nil {
+		if strings.Contains(err.Error(), "session not found") {
+			writeErr(w, http.StatusNotFound, err)
+			return
+		}
+		writeDialError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, sessionJSON(sess))
+}
+
+func openOptionsFrom(password, jumpPassword string, jumpPasswords map[string]string, accept, replace bool) session.OpenOptions {
+	return session.OpenOptions{
+		Password:       password,
+		JumpPassword:   jumpPassword,
+		JumpPasswords:  jumpPasswords,
+		AcceptHostKey:  accept,
+		ReplaceHostKey: replace,
+	}
+}
+
+func sessionJSON(sess *session.Session) map[string]any {
+	return map[string]any{
 		"id": sess.ID, "host_id": sess.HostID, "host_name": sess.HostName,
 		"user": sess.User, "remote": sess.Remote, "created_at": sess.CreatedAt, "has_pty": sess.HasPTY,
 		"is_local": sess.IsLocal,
-	})
+	}
+}
+
+func writeDialError(w http.ResponseWriter, err error) {
+	if hk := session.AsHostKeyIssue(err); hk != nil {
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"error":    hk.Error(),
+			"code":     hk.Code,
+			"host_key": hk,
+		})
+		return
+	}
+	var pref *session.PasswordRequiredError
+	if errors.As(err, &pref) {
+		code := "password_required"
+		if pref.Kind == "jump" {
+			code = "jump_password_required"
+		}
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"error":     pref.Message,
+			"code":      code,
+			"kind":      pref.Kind,
+			"host_id":   pref.HostID,
+			"hop_index": pref.HopIndex,
+		})
+		return
+	}
+	status := http.StatusBadGateway
+	if strings.Contains(err.Error(), "password required") {
+		status = http.StatusBadRequest
+	}
+	writeErr(w, status, err)
 }
 
 // handleOpenInlineSession opens a session from connection details in the request.
@@ -393,7 +444,6 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, status, res)
 }
-
 
 func (s *Server) handleTool(w http.ResponseWriter, r *http.Request) {
 	var req tools.Request

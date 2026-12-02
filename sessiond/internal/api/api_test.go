@@ -103,6 +103,20 @@ func TestHostExecProposalFlow(t *testing.T) {
 		t.Fatalf("stdout %#v", execRes)
 	}
 
+	code, again := do("POST", "/v1/sessions/"+sid+"/reconnect", map[string]any{})
+	if code != 200 {
+		t.Fatalf("reconnect %d %#v", code, again)
+	}
+	if again["id"] != sid {
+		t.Fatalf("reconnect changed session id: %#v", again["id"])
+	}
+	code, execRes = do("POST", "/v1/sessions/"+sid+"/exec", map[string]any{
+		"command": "echo hivenest-ok", "actor": "user",
+	})
+	if code != 200 || execRes["stdout"] != "hivenest-ok\n" {
+		t.Fatalf("exec after reconnect %d %#v", code, execRes)
+	}
+
 	code, denied := do("POST", "/v1/sessions/"+sid+"/exec", map[string]any{
 		"command": "rm -rf /tmp/x", "actor": "agent",
 	})
@@ -243,7 +257,6 @@ func startTestSSHServer(t *testing.T) (addr *net.TCPAddr, clientKeyPath string, 
 	return ln.Addr().(*net.TCPAddr), clientKeyPath, func() { _ = ln.Close(); <-done }
 }
 
-
 func TestSessionToolsAPI(t *testing.T) {
 	addr, keyPath, cleanup := startTestSSHServer(t)
 	defer cleanup()
@@ -251,9 +264,9 @@ func TestSessionToolsAPI(t *testing.T) {
 	dir := t.TempDir()
 	cfg := config.Config{
 		Listen: "127.0.0.1:0", Token: "test-token", DataDir: dir,
-		TokenFile: filepath.Join(dir, "sessiond.token"),
-		HostsFile: filepath.Join(dir, "hosts.json"),
-		AuditFile: filepath.Join(dir, "audit.jsonl"),
+		TokenFile:      filepath.Join(dir, "sessiond.token"),
+		HostsFile:      filepath.Join(dir, "hosts.json"),
+		AuditFile:      filepath.Join(dir, "audit.jsonl"),
 		KnownHostsFile: filepath.Join(dir, "known_hosts.json"),
 	}
 	hosts := store.NewHostStore(cfg.HostsFile)
@@ -322,7 +335,6 @@ func TestSessionToolsAPI(t *testing.T) {
 	}
 }
 
-
 func TestSessionWriteToolApproveGate(t *testing.T) {
 	addr, keyPath, cleanup := startTestSSHServer(t)
 	defer cleanup()
@@ -330,9 +342,9 @@ func TestSessionWriteToolApproveGate(t *testing.T) {
 	dir := t.TempDir()
 	cfg := config.Config{
 		Listen: "127.0.0.1:0", Token: "test-token", DataDir: dir,
-		TokenFile: filepath.Join(dir, "sessiond.token"),
-		HostsFile: filepath.Join(dir, "hosts.json"),
-		AuditFile: filepath.Join(dir, "audit.jsonl"),
+		TokenFile:      filepath.Join(dir, "sessiond.token"),
+		HostsFile:      filepath.Join(dir, "hosts.json"),
+		AuditFile:      filepath.Join(dir, "audit.jsonl"),
 		KnownHostsFile: filepath.Join(dir, "known_hosts.json"),
 	}
 	hosts := store.NewHostStore(cfg.HostsFile)

@@ -209,6 +209,20 @@ export const openSession = (host_id: string, opts: OpenSessionOpts = {}) => {
   return api<SessionInfo>('/v1/sessions', { method: 'POST', body: JSON.stringify(body) })
 }
 
+/** Redial SSH on an existing session. The id stays the same, so the tab can reattach. */
+export const reconnectSession = (id: string, opts: OpenSessionOpts = {}) => {
+  const body: Record<string, unknown> = {}
+  if (opts.password) body.password = opts.password
+  if (opts.jump_password) body.jump_password = opts.jump_password
+  if (opts.jump_passwords && Object.keys(opts.jump_passwords).length) {
+    body.jump_passwords = opts.jump_passwords
+  }
+  if (opts.accept_host_key) body.accept_host_key = true
+  if (opts.replace_host_key) body.replace_host_key = true
+  if (opts.trust_host_key) body.trust_host_key = opts.trust_host_key
+  return api<SessionInfo>(`/v1/sessions/${id}/reconnect`, { method: 'POST', body: JSON.stringify(body) })
+}
+
 export type InlineHostInput = {
   name?: string
   host: string
