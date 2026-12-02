@@ -11,6 +11,8 @@
     "shell:allow-open",
     "shell:allow-spawn",
     "shell:allow-execute",
+    "process:allow-restart",
+    "updater:default",
     "core:window:allow-toggle-maximize",
     "core:window:allow-maximize",
     "core:window:allow-unmaximize",

@@ -181,3 +181,11 @@ Then run `make make-dmg`. Notarization / signing remain manual (see above).
 
 Note: on newer macOS, `hdiutil create` may print a deprecation warning favoring `diskutil image create`; the UDZO image still builds successfully with `hdiutil` today.
 
+## In-app updates
+
+The desktop app checks `https://github.com/aarcore/HiveNest/releases/latest/download/latest.json` on launch. A newer signed release turns the cloud icon in the top bar blue. Download continues if the dialog is closed. **Install & Restart** applies the package and relaunches.
+
+The minisign key lives only on the release machine (`~/.tauri/hivenest.key`). The public key is in `tauri.conf.json`. GitHub Actions signs updater artifacts when the repo secret `TAURI_SIGNING_PRIVATE_KEY` is set (the key file contents, not a path). Local `make tauri-build` does not create updater artifacts, so it does not need the private key. CI turns `bundle.createUpdaterArtifacts` on for the release workflow.
+
+Human installers (dmg, pkg, deb, AppImage, NSIS exe) stay as they are. The updater installs the signed `.app.tar.gz` (macOS), `.AppImage.tar.gz` (Linux), or the NSIS `.exe` (Windows). Apple notarization is separate from this signature; an ad-hoc local build will not install a later update under Gatekeeper. The first build that contains this updater is the one users must install by hand. Later releases can update from inside the app. `latest.json` is absent until that release exists, and a missing manifest stays quiet (the icon does not turn blue).
+

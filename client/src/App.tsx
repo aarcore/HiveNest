@@ -45,6 +45,7 @@ import {
 } from './passwordCache'
 import { TerminalPane } from './components/TerminalPane'
 import { IconButton, IconChevronLeft, IconChevronRight } from './components/icons'
+import { UpdateControl } from './components/UpdateControl'
 import { checkSessionLink } from './sessionLink'
 import { startWindowDrag, toggleFillScreen } from './windowChrome'
 
@@ -1102,20 +1103,23 @@ export function App() {
             localLabel={t('localSession')}
           />
         </div>
-        <IconButton
-          className="agent-fold-top"
-          chrome
-          size="sm"
-          label={rightCollapsed ? t('expandAgent') : t('collapseAgent')}
-          onClick={toggleRight}
-          icon={
-            rightCollapsed ? (
-              <IconChevronLeft size={16} />
-            ) : (
-              <IconChevronRight size={16} />
-            )
-          }
-        />
+        <div className="app-topbar-actions">
+          <UpdateControl />
+          <IconButton
+            className="agent-fold-top"
+            chrome
+            size="sm"
+            label={rightCollapsed ? t('expandAgent') : t('collapseAgent')}
+            onClick={toggleRight}
+            icon={
+              rightCollapsed ? (
+                <IconChevronLeft size={16} />
+              ) : (
+                <IconChevronRight size={16} />
+              )
+            }
+          />
+        </div>
       </header>
       <div
         ref={workspaceRef}

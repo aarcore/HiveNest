@@ -270,6 +270,17 @@ export function IconArrowUp(p: IconProps = {}) {
   )
 }
 
+/** Cloud with a downward arrow — app update. */
+export function IconCloudDownload(p: IconProps = {}) {
+  return (
+    <svg {...sized(p)}>
+      <path d="M7.2 16.5h9.2a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-1.4 3.2 3.2 0 0 0 .1 8.4z" />
+      <line x1="12" y1="10.5" x2="12" y2="19.5" />
+      <polyline points="8.6 16.2 12 19.6 15.4 16.2" />
+    </svg>
+  )
+}
+
 export function IconArrowDown(p: IconProps = {}) {
   return (
     <svg {...sized(p)}>

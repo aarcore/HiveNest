@@ -32,13 +32,19 @@ jobs:
       - name: Build unsigned app and DMG
         env:
           VERSION: ${{ github.ref_name }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "TAURI_SIGNING_PRIVATE_KEY secret is required to sign updates" >&2
+            exit 1
+          fi
           ver="${VERSION#v}"
           make VERSION="$ver" prepare-sidecars
           make VERSION="$ver" sessiond
           triple=$(rustc -vV | awk '/host:/ {print $2}')
           cp bin/sessiond "client/src-tauri/binaries/sessiond-$triple"
-          cd client && npm ci && npx tauri build --bundles app
+          cd client && npm ci && npx tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":true}}'
           cd ..
           app="client/src-tauri/target/release/bundle/macos/Hive Nest.app"
           mkdir -p dist
@@ -47,12 +53,13 @@ jobs:
             --component "$app" \
             --install-location /Applications \
             "dist/HiveNest-${ver}-macos-aarch64-unsigned.pkg"
+          tarball=$(find client/src-tauri/target/release/bundle/macos -name '*.app.tar.gz' | head -1)
+          cp "$tarball" "dist/HiveNest-${ver}-macos-aarch64.app.tar.gz"
+          cp "${tarball}.sig" "dist/HiveNest-${ver}-macos-aarch64.app.tar.gz.sig"
       - uses: actions/upload-artifact@v4
         with:
           name: release-macos
-          path: |
-            dist/HiveNest-*-macos-aarch64-unsigned.dmg
-            dist/HiveNest-*-macos-aarch64-unsigned.pkg
+          path: dist/HiveNest-*
           if-no-files-found: error
 
   linux:
@@ -78,21 +85,30 @@ jobs:
       - name: Build unsigned deb and AppImage
         env:
           VERSION: ${{ github.ref_name }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "TAURI_SIGNING_PRIVATE_KEY secret is required to sign updates" >&2
+            exit 1
+          fi
           ver="${VERSION#v}"
           make VERSION="$ver" prepare-sidecars
           make VERSION="$ver" sessiond
           triple=$(rustc -vV | awk '/host:/ {print $2}')
           cp bin/sessiond "client/src-tauri/binaries/sessiond-$triple"
-          cd client && npm ci && npx tauri build --bundles deb,appimage
+          cd client && npm ci && npx tauri build --bundles deb,appimage --config '{"bundle":{"createUpdaterArtifacts":true}}'
           cd ..
           mkdir -p dist
           cp client/src-tauri/target/release/bundle/deb/*.deb "dist/HiveNest-${ver}-linux-amd64-unsigned.deb"
           cp client/src-tauri/target/release/bundle/appimage/*.AppImage "dist/HiveNest-${ver}-linux-amd64-unsigned.AppImage"
+          tarball=$(find client/src-tauri/target/release/bundle/appimage -name '*.AppImage.tar.gz' | head -1)
+          cp "$tarball" "dist/HiveNest-${ver}-linux-amd64.AppImage.tar.gz"
+          cp "${tarball}.sig" "dist/HiveNest-${ver}-linux-amd64.AppImage.tar.gz.sig"
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux
-          path: dist/HiveNest-*-linux-amd64-unsigned.*
+          path: dist/HiveNest-*
           if-no-files-found: error
 
   windows:
@@ -113,21 +129,29 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ github.ref_name }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "TAURI_SIGNING_PRIVATE_KEY secret is required to sign updates" >&2
+            exit 1
+          fi
           ver="${VERSION#v}"
           make VERSION="$ver" prepare-sidecars
           make VERSION="$ver" sessiond
           triple=$(rustc -vV | awk '/host:/ {print $2}')
           cp bin/sessiond.exe "client/src-tauri/binaries/sessiond-${triple}.exe" 2>/dev/null \
             || cp bin/sessiond "client/src-tauri/binaries/sessiond-${triple}.exe"
-          cd client && npm ci && npx tauri build --bundles nsis
+          cd client && npm ci && npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":true}}'
           cd ..
           mkdir -p dist
           cp client/src-tauri/target/release/bundle/nsis/*.exe "dist/HiveNest-${ver}-windows-x64-unsigned.exe"
+          sig=$(find client/src-tauri/target/release/bundle/nsis -name '*.exe.sig' | head -1)
+          cp "$sig" "dist/HiveNest-${ver}-windows-x64-unsigned.exe.sig"
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows
-          path: dist/HiveNest-*-windows-x64-unsigned.exe
+          path: dist/HiveNest-*
           if-no-files-found: error
 
   publish:
@@ -141,8 +165,49 @@ jobs:
           pattern: release-*
           path: dist
           merge-multiple: true
-      - name: Checksums
+      - name: Checksums and updater manifest
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          tag = os.environ["TAG"]
+          ver = tag[1:] if tag.startswith("v") else tag
+          repo = os.environ["REPO"]
+          base = f"https://github.com/{repo}/releases/download/{tag}"
+          dist = Path("dist")
+          mapping = {
+              "darwin-aarch64": f"HiveNest-{ver}-macos-aarch64.app.tar.gz",
+              "linux-x86_64": f"HiveNest-{ver}-linux-amd64.AppImage.tar.gz",
+              "windows-x86_64": f"HiveNest-{ver}-windows-x64-unsigned.exe",
+          }
+          platforms = {}
+          for key, name in mapping.items():
+              blob = dist / name
+              sig = dist / f"{name}.sig"
+              if blob.is_file() and sig.is_file():
+                  platforms[key] = {
+                      "signature": sig.read_text().strip(),
+                      "url": f"{base}/{name}",
+                  }
+          if not platforms:
+              raise SystemExit("no signed updater artifacts found")
+          notes = "\n".join([
+              f"Hive Nest {tag}",
+              "",
+              "The installed app downloads this release in the background, then installs it when you choose Install & Restart.",
+          ])
+          doc = {
+              "version": ver,
+              "notes": notes,
+              "pub_date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": platforms,
+          }
+          (dist / "latest.json").write_text(json.dumps(doc, indent=2) + "\n")
+          PY
           cd dist
           sha256sum * > SHA256SUMS
           ls -lh
