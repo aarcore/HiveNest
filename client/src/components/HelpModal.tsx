@@ -47,6 +47,10 @@ export function HelpModal({ open, onClose }: Props) {
             <h3>{t('helpMcpTitle')}</h3>
             <p>{t('helpMcpBody')}</p>
           </section>
+          <section>
+            <h3>{t('helpUpdatesTitle')}</h3>
+            <p>{t('helpUpdatesBody')}</p>
+          </section>
         </div>
         <div className="modal-footer modal-actions">
           <button type="button" className="btn md primary btn-stable" onClick={onClose}>

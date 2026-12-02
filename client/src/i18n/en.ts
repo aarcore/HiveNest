@@ -162,28 +162,31 @@ export const en = {
   agentToolFallback: 'Tools API failed — falling back to shell',
   help: 'Help',
   helpTitle: 'Hive Nest help',
-  helpSubtitle: 'How to use hosts, Agent, themes, skills, and MCP.',
+  helpSubtitle: 'Sessions, the Agent, and updates.',
   helpHostsTitle: 'Hosts',
   helpHostsBody:
-    'Add a host profile (name, host, port, user, auth). Use Jump chain for bastions with saved profiles, or a ProxyJump string with optional per-hop identity. Edit/delete from the sidebar.',
-  helpConnectTitle: 'Connect & auth',
+    'Add a host with a name, address, port, user, and how it signs in. For a bastion, use a saved jump chain or a ProxyJump line. Edit or delete a host from the sidebar. Several hosts can connect at the same time.',
+  helpConnectTitle: 'Sessions',
   helpConnectBody:
-    'A Local shell opens by default on this machine. Connect remote hosts to add tabs (each keeps its own Terminal + Agent). Closing a remote tab does not close others; when all remotes are closed you return to Local. Passwords: check Remember password for OS keychain (desktop) / encrypted local storage (browser); never hosts.json. Unknown host keys use TOFU Accept; mismatched keys require Replace.',
-  helpAgentTitle: 'Agent approve',
+    'This machine always has a Local terminal. Each remote host gets its own tab, with its own terminal and Agent. Closing one tab leaves the others running. On the desktop app, a remembered password stays in the system keychain. In the browser it stays in encrypted storage. Passwords are never saved in the host profile. A new host key can be accepted once. A changed key has to be replaced on purpose.',
+  helpAgentTitle: 'Agent',
   helpAgentBody:
-    'Describe a task or paste a command. Low-risk reads run after propose; medium/high (writes, rm, etc.) need Approve. Stop cancels the loop. Clear resets the chat for this session.',
-  helpToolsTitle: 'Session tools',
+    'Describe the task, or paste a command. Reads can run after the Agent proposes them. Writes, deletes, and other changes wait for Approve. Stop ends the current run. Clear starts a fresh conversation for this session only.',
+  helpToolsTitle: 'Tools',
   helpToolsBody:
-    'Preferred tools: list_files, read_file, stat_path, disk_free, list_processes, write_file, mkdir, remove_file, rmdir via sessiond. Shell exec remains available. SSH tools stay primary over MCP.',
-  helpThemesTitle: 'Themes',
+    'The Agent prefers structured tools: list and read files, check disk space and processes, and, after approval, write or remove files. A shell command is still available when no tool fits. SSH tools stay ahead of MCP tools.',
+  helpThemesTitle: 'Appearance',
   helpThemesBody:
-    'Settings → choose an app color scheme (chrome) and a separate terminal theme (xterm ANSI). Import a JSON theme file similar to iTerm/xterm. Changes apply live without a full reload.',
+    'In Settings, choose an app color scheme and a separate terminal theme. You can import a JSON theme in the iTerm or xterm style. Changes show immediately.',
   helpSkillsTitle: 'Skills',
   helpSkillsBody:
-    'Settings → Agent skills: enable built-in ops presets (Kubernetes, middleware, vulnerability check, malware scan, host health, firewall) or upload your own .md / .zip. Enabled skills inject English instructions into the Agent system prompt; installs and scans still require Approve.',
+    'In Settings, under Agent skills, turn on a built-in preset or upload your own .md or .zip file. Enabled skills are added to the Agent prompt. Installs and scans still wait for Approve.',
   helpMcpTitle: 'MCP',
   helpMcpBody:
-    'Configure MCP servers in Settings (HTTP/SSE URL or command/args/env). Start/Stop/Test there. Desktop (Tauri) speaks stdio JSON-RPC; browser uses HTTP. Agent may call MCP tools — mutating/unknown need Approve, then results feed the chat loop. sessiond SSH tools remain primary.',
+    'Add MCP servers in Settings as an HTTP or SSE address, or as a local command. Start, stop, and test them there. The desktop app can run local commands. The browser uses HTTP. Tools that change the machine still need Approve.',
+  helpUpdatesTitle: 'Updates',
+  helpUpdatesBody:
+    'On the desktop app, the cloud icon in the top bar checks for a newer release. It turns blue when one is available. Open it to read the notes, download in the background, then choose Install & Restart. The browser preview does not install updates.',
   close: 'Close',
   appTheme: 'App theme',
   terminalTheme: 'Terminal theme',
