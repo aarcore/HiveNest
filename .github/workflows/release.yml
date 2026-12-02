@@ -6,9 +6,18 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and upload, for example v0.1.8
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+env:
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
 concurrency:
   group: release-${{ github.ref }}
@@ -31,7 +40,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Build unsigned app and DMG
         env:
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ env.RELEASE_TAG }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
@@ -84,7 +93,7 @@ jobs:
             librsvg2-dev patchelf libssl-dev
       - name: Build unsigned deb and AppImage
         env:
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ env.RELEASE_TAG }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
@@ -101,10 +110,13 @@ jobs:
           cd ..
           mkdir -p dist
           cp client/src-tauri/target/release/bundle/deb/*.deb "dist/HiveNest-${ver}-linux-amd64-unsigned.deb"
-          cp client/src-tauri/target/release/bundle/appimage/*.AppImage "dist/HiveNest-${ver}-linux-amd64-unsigned.AppImage"
-          tarball=$(find client/src-tauri/target/release/bundle/appimage -name '*.AppImage.tar.gz' | head -1)
-          cp "$tarball" "dist/HiveNest-${ver}-linux-amd64.AppImage.tar.gz"
-          cp "${tarball}.sig" "dist/HiveNest-${ver}-linux-amd64.AppImage.tar.gz.sig"
+          appimage=$(find client/src-tauri/target/release/bundle/appimage -name '*.AppImage' ! -name '*.sig' | head -1)
+          if [ -z "$appimage" ] || [ ! -f "${appimage}.sig" ]; then
+            echo "signed AppImage updater artifact was not produced" >&2
+            exit 1
+          fi
+          cp "$appimage" "dist/HiveNest-${ver}-linux-amd64-unsigned.AppImage"
+          cp "${appimage}.sig" "dist/HiveNest-${ver}-linux-amd64-unsigned.AppImage.sig"
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux
@@ -128,7 +140,7 @@ jobs:
       - name: Build unsigned NSIS installer
         shell: bash
         env:
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ env.RELEASE_TAG }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
@@ -167,7 +179,7 @@ jobs:
           merge-multiple: true
       - name: Checksums and updater manifest
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ env.RELEASE_TAG }}
           REPO: ${{ github.repository }}
         run: |
           python3 - <<'PY'
@@ -181,7 +193,7 @@ jobs:
           dist = Path("dist")
           mapping = {
               "darwin-aarch64": f"HiveNest-{ver}-macos-aarch64.app.tar.gz",
-              "linux-x86_64": f"HiveNest-{ver}-linux-amd64.AppImage.tar.gz",
+              "linux-x86_64": f"HiveNest-{ver}-linux-amd64-unsigned.AppImage",
               "windows-x86_64": f"HiveNest-{ver}-windows-x64-unsigned.exe",
           }
           platforms = {}
@@ -215,7 +227,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="${{ github.ref_name }}"
+          tag="${{ env.RELEASE_TAG }}"
           notes=$(printf '%s\n' \
             "Installer files for Hive Nest ${tag}. These are not zip or tar archives." \
             "" \
